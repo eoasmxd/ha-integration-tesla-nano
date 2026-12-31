@@ -32,7 +32,7 @@
     },
     "abort": {
       "reauth_successful": "Re-authentication successful.",
-      "reconfigure_successful": "Re-authentication successful.",
+      "reconfigure_successful": "Re-configuration successful.",
       "wrong_account": "Signed in with a different Tesla account. Please use the original account.",
       "auth_failed": "Tesla authentication failed: {error_detail}",
       "cannot_connect": "Unable to connect to Tesla servers: {error_detail}",
