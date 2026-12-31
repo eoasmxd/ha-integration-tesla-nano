@@ -28,6 +28,7 @@ class TeslaNanoDeviceTracker(TeslaNanoEntity, TrackerEntity):
     _attr_translation_key = "location"
     _attr_icon = "mdi:car"
     _attr_source_type = SourceType.GPS
+    _attr_entity_category = None
 
     def __init__(self, coordinator: TeslaNanoCoordinator) -> None:
         super().__init__(coordinator)
