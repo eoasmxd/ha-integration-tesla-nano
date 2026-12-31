@@ -1,0 +1,374 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "选择服务区域",
+        "description": "请选择您的 Tesla 账号所属区域。",
+        "data": {
+          "region": "服务区域"
+        }
+      },
+      "pkce_auth": {
+        "title": "登录 Tesla 账号",
+        "description": "1. 在浏览器中打开以下链接并登录您的 Tesla 账号：\n{auth_url}\n\n2. 登录后会跳转到空白页或“Page Not Found”页面，属正常现象。\n\n3. 复制浏览器地址栏中的完整网址，粘贴到下方输入框。",
+        "data": {
+          "callback_url": "登录后的跳转网址"
+        }
+      },
+      "select_vehicles": {
+        "title": "选择车辆",
+        "description": "请选择要添加到 Home Assistant 的车辆（可多选）。",
+        "data": {
+          "vehicles": "车辆"
+        }
+      }
+    },
+    "error": {
+      "invalid_callback": "跳转网址无效，请确认已复制登录后的完整地址。",
+      "invalid_auth": "登录验证已过期或无效，请重新打开链接登录。",
+      "cannot_connect": "无法连接 Tesla 服务器，请检查网络后重试。",
+      "no_vehicle_selected": "请至少选择一辆车。",
+      "unknown": "发生未知错误，请查看日志后重试。"
+    },
+    "abort": {
+      "reauth_successful": "重新登录成功。",
+      "reconfigure_successful": "重新登录成功。",
+      "wrong_account": "登录的不是同一个 Tesla 账号，请使用原账号重新登录。",
+      "auth_failed": "Tesla 登录验证失败：{error_detail}",
+      "cannot_connect": "无法连接 Tesla 服务器：{error_detail}",
+      "api_error": "获取车辆列表失败：{error_detail}",
+      "no_vehicles": "当前账号下未查询到可用车辆。",
+      "already_configured": "该 Tesla 账号已配置。",
+      "unknown": "发生未知错误：{error_detail}"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Tesla Nano 选项",
+        "description": "调整数据更新频率。",
+        "data": {
+          "tick_interval": "刷新间隔（秒）"
+        }
+      }
+    }
+  },
+  "selector": {
+    "region": {
+      "options": {
+        "cn": "中国大陆",
+        "global": "全球（海外）"
+      }
+    }
+  },
+  "entity": {
+    "switch": {
+      "wake_and_refresh": {
+        "name": "车辆在线 / 唤醒"
+      }
+    },
+    "device_tracker": {
+      "location": {
+        "name": "车辆位置"
+      }
+    },
+    "sensor": {
+      "sync_state": {
+        "name": "同步 状态"
+      },
+      "poll_countdown": {
+        "name": "同步 更新倒计时"
+      },
+      "last_update_time": {
+        "name": "同步 最后更新时间"
+      },
+      "token_expires_at": {
+        "name": "同步 凭证有效期"
+      },
+      "battery_level": {
+        "name": "电池 电量"
+      },
+      "usable_battery_level": {
+        "name": "电池 可用电量"
+      },
+      "battery_range": {
+        "name": "电池 预计续航"
+      },
+      "ideal_battery_range": {
+        "name": "电池 理想续航"
+      },
+      "charging_state": {
+        "name": "充电 状态"
+      },
+      "charge_limit_soc": {
+        "name": "充电 电量上限"
+      },
+      "charger_power": {
+        "name": "充电 功率"
+      },
+      "charger_voltage": {
+        "name": "充电 电压"
+      },
+      "charger_actual_current": {
+        "name": "充电 实际电流"
+      },
+      "charge_current_request": {
+        "name": "充电 目标电流"
+      },
+      "charge_current_request_max": {
+        "name": "充电 最大允许电流"
+      },
+      "charge_amps": {
+        "name": "充电 设定电流"
+      },
+      "charger_pilot_current": {
+        "name": "充电 桩最大电流"
+      },
+      "max_range_charge_counter": {
+        "name": "充电 满充次数"
+      },
+      "charge_port_color": {
+        "name": "充电 口指示灯颜色"
+      },
+      "charger_phases": {
+        "name": "充电 相数"
+      },
+      "charge_rate": {
+        "name": "充电 补能速率"
+      },
+      "charge_energy_added": {
+        "name": "充电 本次充入电量"
+      },
+      "charge_range_added_rated": {
+        "name": "充电 本次充入续航"
+      },
+      "minutes_to_full_charge": {
+        "name": "充电 充满剩余时间"
+      },
+      "charge_port_latch": {
+        "name": "充电 枪锁止状态"
+      },
+      "conn_charge_cable": {
+        "name": "充电 线缆类型"
+      },
+      "fast_charger_type": {
+        "name": "充电 快充类型"
+      },
+      "scheduled_charging_mode": {
+        "name": "充电 定时模式"
+      },
+      "scheduled_charging_start_time": {
+        "name": "充电 定时开始时间"
+      },
+      "scheduled_departure_time": {
+        "name": "充电 计划出发时间"
+      },
+      "inside_temp": {
+        "name": "空调 车内温度"
+      },
+      "outside_temp": {
+        "name": "空调 车外温度"
+      },
+      "driver_temp_setting": {
+        "name": "空调 主驾设定温度"
+      },
+      "passenger_temp_setting": {
+        "name": "空调 副驾设定温度"
+      },
+      "fan_status": {
+        "name": "空调 风速档位"
+      },
+      "climate_keeper_mode": {
+        "name": "空调 保持模式"
+      },
+      "cabin_overheat_protection": {
+        "name": "空调 过热保护模式"
+      },
+      "seat_heater_left": {
+        "name": "加热 座椅主驾"
+      },
+      "seat_heater_right": {
+        "name": "加热 座椅副驾"
+      },
+      "seat_heater_rear_left": {
+        "name": "加热 座椅左后"
+      },
+      "seat_heater_rear_center": {
+        "name": "加热 座椅中后"
+      },
+      "seat_heater_rear_right": {
+        "name": "加热 座椅右后"
+      },
+      "steering_wheel_heat_level": {
+        "name": "加热 方向盘档位"
+      },
+      "shift_state": {
+        "name": "行驶 档位"
+      },
+      "speed": {
+        "name": "行驶 车速"
+      },
+      "power": {
+        "name": "行驶 驱动功率"
+      },
+      "heading": {
+        "name": "行驶 航向角"
+      },
+      "active_route_destination": {
+        "name": "导航 目的地"
+      },
+      "active_route_energy_at_arrival": {
+        "name": "导航 到达预计电量"
+      },
+      "active_route_distance_to_arrival": {
+        "name": "导航 到达剩余距离"
+      },
+      "active_route_minutes_to_arrival": {
+        "name": "导航 到达剩余时间"
+      },
+      "active_route_traffic_minutes_delay": {
+        "name": "导航 拥堵延误"
+      },
+      "odometer": {
+        "name": "行驶 总里程"
+      },
+      "car_version": {
+        "name": "系统 车机软件版本"
+      },
+      "dashcam_state": {
+        "name": "安全 行车记录仪"
+      },
+      "tpms_pressure_fl": {
+        "name": "胎压 左前"
+      },
+      "tpms_pressure_fr": {
+        "name": "胎压 右前"
+      },
+      "tpms_pressure_rl": {
+        "name": "胎压 左后"
+      },
+      "tpms_pressure_rr": {
+        "name": "胎压 右后"
+      },
+      "software_update_status": {
+        "name": "系统 软件更新状态"
+      }
+    },
+    "binary_sensor": {
+      "active_window": {
+        "name": "同步 高频更新中"
+      },
+      "in_service": {
+        "name": "系统 维修服务模式"
+      },
+      "is_charging": {
+        "name": "充电 正在充电"
+      },
+      "charge_cable_connected": {
+        "name": "充电 枪已连接"
+      },
+      "charge_port_door_open": {
+        "name": "充电 口盖"
+      },
+      "fast_charger_present": {
+        "name": "充电 快充连接"
+      },
+      "battery_heater_on": {
+        "name": "电池 加热"
+      },
+      "preconditioning_enabled": {
+        "name": "充电 预约预热/预冷"
+      },
+      "charge_port_cold_weather_mode": {
+        "name": "充电 口防冻加热"
+      },
+      "off_peak_charging_enabled": {
+        "name": "充电 谷电开关"
+      },
+      "is_climate_on": {
+        "name": "空调 开关"
+      },
+      "is_preconditioning": {
+        "name": "空调 预热/预冷"
+      },
+      "cabin_overheat_protection_actively_cooling": {
+        "name": "空调 过热保护制冷"
+      },
+      "is_front_defroster_on": {
+        "name": "空调 前挡风除霜"
+      },
+      "is_rear_defroster_on": {
+        "name": "空调 后挡风除霜"
+      },
+      "steering_wheel_heater": {
+        "name": "加热 方向盘"
+      },
+      "side_mirror_heaters": {
+        "name": "加热 后视镜"
+      },
+      "wiper_blade_heater": {
+        "name": "加热 雨刮器"
+      },
+      "is_auto_conditioning_on": {
+        "name": "空调 自动空调"
+      },
+      "bioweapon_mode": {
+        "name": "空调 生化防御模式"
+      },
+      "unlocked": {
+        "name": "车门 锁"
+      },
+      "is_user_present": {
+        "name": "安全 车内有人"
+      },
+      "sentry_mode": {
+        "name": "安全 哨兵模式"
+      },
+      "valet_mode": {
+        "name": "安全 代客模式"
+      },
+      "door_front_left": {
+        "name": "车门 左前（主驾）"
+      },
+      "door_front_right": {
+        "name": "车门 右前（副驾）"
+      },
+      "door_rear_left": {
+        "name": "车门 左后"
+      },
+      "door_rear_right": {
+        "name": "车门 右后"
+      },
+      "front_trunk": {
+        "name": "车身 前备箱"
+      },
+      "rear_trunk": {
+        "name": "车身 后备箱"
+      },
+      "window_front_left": {
+        "name": "车窗 左前"
+      },
+      "window_front_right": {
+        "name": "车窗 右前"
+      },
+      "window_rear_left": {
+        "name": "车窗 左后"
+      },
+      "window_rear_right": {
+        "name": "车窗 右后"
+      },
+      "tpms_warning": {
+        "name": "胎压 异常告警"
+      },
+      "service_mode": {
+        "name": "系统 车机维修模式"
+      },
+      "remote_start": {
+        "name": "安全 远程免钥匙启动"
+      },
+      "speed_limit_mode": {
+        "name": "安全 限速模式"
+      }
+    }
+  }
+}

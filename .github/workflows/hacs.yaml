@@ -1,0 +1,21 @@
+name: HACS Action
+
+on:
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  hacs:
+    name: HACS Action
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: HACS Action
+        uses: hacs/action@main
+        with:
+          category: integration
+

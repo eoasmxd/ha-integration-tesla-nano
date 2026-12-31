@@ -1,0 +1,374 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Select Region",
+        "description": "Choose the region of your Tesla account.",
+        "data": {
+          "region": "Region"
+        }
+      },
+      "pkce_auth": {
+        "title": "Sign in to Tesla",
+        "description": "1. Open the link below in your browser and sign in to your Tesla account:\n{auth_url}\n\n2. After signing in, you will be redirected to a blank or \"Page Not Found\" page. This is expected.\n\n3. Copy the full address from your browser's address bar and paste it below.",
+        "data": {
+          "callback_url": "Redirect URL"
+        }
+      },
+      "select_vehicles": {
+        "title": "Select Vehicles",
+        "description": "Select the vehicles to add to Home Assistant.",
+        "data": {
+          "vehicles": "Vehicles"
+        }
+      }
+    },
+    "error": {
+      "invalid_callback": "Invalid redirect URL. Please paste the full address after signing in.",
+      "invalid_auth": "Authorization expired or invalid. Please sign in again.",
+      "cannot_connect": "Unable to connect to Tesla servers.",
+      "no_vehicle_selected": "Please select at least one vehicle.",
+      "unknown": "Unexpected error occurred."
+    },
+    "abort": {
+      "reauth_successful": "Re-authentication successful.",
+      "reconfigure_successful": "Re-authentication successful.",
+      "wrong_account": "Signed in with a different Tesla account. Please use the original account.",
+      "auth_failed": "Tesla authentication failed: {error_detail}",
+      "cannot_connect": "Unable to connect to Tesla servers: {error_detail}",
+      "api_error": "Failed to fetch vehicle list: {error_detail}",
+      "no_vehicles": "No vehicles found for this account.",
+      "already_configured": "This Tesla account is already configured.",
+      "unknown": "Unexpected error occurred: {error_detail}"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Tesla Nano Options",
+        "description": "Adjust data refresh frequency.",
+        "data": {
+          "tick_interval": "Refresh interval (seconds)"
+        }
+      }
+    }
+  },
+  "selector": {
+    "region": {
+      "options": {
+        "cn": "China Mainland",
+        "global": "Global (Outside China)"
+      }
+    }
+  },
+  "entity": {
+    "switch": {
+      "wake_and_refresh": {
+        "name": "Vehicle online / wake"
+      }
+    },
+    "device_tracker": {
+      "location": {
+        "name": "Location"
+      }
+    },
+    "sensor": {
+      "sync_state": {
+        "name": "Sync state"
+      },
+      "poll_countdown": {
+        "name": "Sync countdown"
+      },
+      "last_update_time": {
+        "name": "Sync last update"
+      },
+      "token_expires_at": {
+        "name": "Sync session expiration"
+      },
+      "battery_level": {
+        "name": "Battery level"
+      },
+      "usable_battery_level": {
+        "name": "Battery usable level"
+      },
+      "battery_range": {
+        "name": "Battery range"
+      },
+      "ideal_battery_range": {
+        "name": "Battery ideal range"
+      },
+      "charging_state": {
+        "name": "Charging state"
+      },
+      "charge_limit_soc": {
+        "name": "Charging limit"
+      },
+      "charger_power": {
+        "name": "Charging power"
+      },
+      "charger_voltage": {
+        "name": "Charging voltage"
+      },
+      "charger_actual_current": {
+        "name": "Charging actual current"
+      },
+      "charge_current_request": {
+        "name": "Charging target current"
+      },
+      "charge_current_request_max": {
+        "name": "Charging max current request"
+      },
+      "charge_amps": {
+        "name": "Charging amps"
+      },
+      "charger_pilot_current": {
+        "name": "Charging pilot max current"
+      },
+      "max_range_charge_counter": {
+        "name": "Charging full charge count"
+      },
+      "charge_port_color": {
+        "name": "Charging port color"
+      },
+      "charger_phases": {
+        "name": "Charging phases"
+      },
+      "charge_rate": {
+        "name": "Charging rate"
+      },
+      "charge_energy_added": {
+        "name": "Charging energy added"
+      },
+      "charge_range_added_rated": {
+        "name": "Charging range added"
+      },
+      "minutes_to_full_charge": {
+        "name": "Charging time to full"
+      },
+      "charge_port_latch": {
+        "name": "Charging port latch"
+      },
+      "conn_charge_cable": {
+        "name": "Charging cable type"
+      },
+      "fast_charger_type": {
+        "name": "Charging fast charger type"
+      },
+      "scheduled_charging_mode": {
+        "name": "Charging scheduled mode"
+      },
+      "scheduled_charging_start_time": {
+        "name": "Charging scheduled start time"
+      },
+      "scheduled_departure_time": {
+        "name": "Charging scheduled departure time"
+      },
+      "inside_temp": {
+        "name": "Climate inside temperature"
+      },
+      "outside_temp": {
+        "name": "Climate outside temperature"
+      },
+      "driver_temp_setting": {
+        "name": "Climate driver temperature"
+      },
+      "passenger_temp_setting": {
+        "name": "Climate passenger temperature"
+      },
+      "fan_status": {
+        "name": "Climate fan speed"
+      },
+      "climate_keeper_mode": {
+        "name": "Climate keeper mode"
+      },
+      "cabin_overheat_protection": {
+        "name": "Climate overheat protection"
+      },
+      "seat_heater_left": {
+        "name": "Heater seat driver"
+      },
+      "seat_heater_right": {
+        "name": "Heater seat passenger"
+      },
+      "seat_heater_rear_left": {
+        "name": "Heater seat rear left"
+      },
+      "seat_heater_rear_center": {
+        "name": "Heater seat rear center"
+      },
+      "seat_heater_rear_right": {
+        "name": "Heater seat rear right"
+      },
+      "steering_wheel_heat_level": {
+        "name": "Heater steering wheel level"
+      },
+      "shift_state": {
+        "name": "Drive shift state"
+      },
+      "speed": {
+        "name": "Drive speed"
+      },
+      "power": {
+        "name": "Drive power"
+      },
+      "heading": {
+        "name": "Drive heading"
+      },
+      "active_route_destination": {
+        "name": "Navigation destination"
+      },
+      "active_route_energy_at_arrival": {
+        "name": "Navigation battery at arrival"
+      },
+      "active_route_distance_to_arrival": {
+        "name": "Navigation distance to arrival"
+      },
+      "active_route_minutes_to_arrival": {
+        "name": "Navigation time to arrival"
+      },
+      "active_route_traffic_minutes_delay": {
+        "name": "Navigation traffic delay"
+      },
+      "odometer": {
+        "name": "Drive odometer"
+      },
+      "car_version": {
+        "name": "System software version"
+      },
+      "dashcam_state": {
+        "name": "Security dashcam"
+      },
+      "tpms_pressure_fl": {
+        "name": "Tire pressure front left"
+      },
+      "tpms_pressure_fr": {
+        "name": "Tire pressure front right"
+      },
+      "tpms_pressure_rl": {
+        "name": "Tire pressure rear left"
+      },
+      "tpms_pressure_rr": {
+        "name": "Tire pressure rear right"
+      },
+      "software_update_status": {
+        "name": "System software update"
+      }
+    },
+    "binary_sensor": {
+      "active_window": {
+        "name": "Sync frequent updates"
+      },
+      "in_service": {
+        "name": "System in service"
+      },
+      "is_charging": {
+        "name": "Charging"
+      },
+      "charge_cable_connected": {
+        "name": "Charging cable connected"
+      },
+      "charge_port_door_open": {
+        "name": "Charging port door"
+      },
+      "fast_charger_present": {
+        "name": "Charging fast charger connected"
+      },
+      "battery_heater_on": {
+        "name": "Battery heater"
+      },
+      "preconditioning_enabled": {
+        "name": "Charging scheduled preconditioning"
+      },
+      "charge_port_cold_weather_mode": {
+        "name": "Charging port cold weather mode"
+      },
+      "off_peak_charging_enabled": {
+        "name": "Charging off-peak"
+      },
+      "is_climate_on": {
+        "name": "Climate"
+      },
+      "is_preconditioning": {
+        "name": "Climate preconditioning"
+      },
+      "cabin_overheat_protection_actively_cooling": {
+        "name": "Climate overheat cooling"
+      },
+      "is_front_defroster_on": {
+        "name": "Climate front defroster"
+      },
+      "is_rear_defroster_on": {
+        "name": "Climate rear defroster"
+      },
+      "steering_wheel_heater": {
+        "name": "Heater steering wheel"
+      },
+      "side_mirror_heaters": {
+        "name": "Heater side mirrors"
+      },
+      "wiper_blade_heater": {
+        "name": "Heater wiper blade"
+      },
+      "is_auto_conditioning_on": {
+        "name": "Climate auto"
+      },
+      "bioweapon_mode": {
+        "name": "Climate bioweapon defense"
+      },
+      "unlocked": {
+        "name": "Door lock"
+      },
+      "is_user_present": {
+        "name": "Security user present"
+      },
+      "sentry_mode": {
+        "name": "Security sentry mode"
+      },
+      "valet_mode": {
+        "name": "Security valet mode"
+      },
+      "door_front_left": {
+        "name": "Door front left"
+      },
+      "door_front_right": {
+        "name": "Door front right"
+      },
+      "door_rear_left": {
+        "name": "Door rear left"
+      },
+      "door_rear_right": {
+        "name": "Door rear right"
+      },
+      "front_trunk": {
+        "name": "Trunk front"
+      },
+      "rear_trunk": {
+        "name": "Trunk rear"
+      },
+      "window_front_left": {
+        "name": "Window front left"
+      },
+      "window_front_right": {
+        "name": "Window front right"
+      },
+      "window_rear_left": {
+        "name": "Window rear left"
+      },
+      "window_rear_right": {
+        "name": "Window rear right"
+      },
+      "tpms_warning": {
+        "name": "Tire pressure warning"
+      },
+      "service_mode": {
+        "name": "System service mode"
+      },
+      "remote_start": {
+        "name": "Security remote start"
+      },
+      "speed_limit_mode": {
+        "name": "Security speed limit mode"
+      }
+    }
+  }
+}

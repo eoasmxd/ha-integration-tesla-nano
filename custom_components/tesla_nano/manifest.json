@@ -1,0 +1,16 @@
+{
+  "domain": "tesla_nano",
+  "name": "Tesla Nano",
+  "categories": [
+    "vehicles_transport.cars_evs"
+  ],
+  "codeowners": [
+    "@eoasmxd"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/eoasmxd/ha-integration-tesla-nano",
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/eoasmxd/ha-integration-tesla-nano/issues",
+  "version": "1.0.1"
+}
