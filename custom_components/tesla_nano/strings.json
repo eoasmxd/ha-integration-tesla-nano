@@ -46,7 +46,7 @@
     "step": {
       "init": {
         "title": "Tesla Nano Options",
-        "description": "Adjust refresh intervals and scheduled wake-up (set wake interval to 0 to disable).",
+        "description": "Adjust refresh and wake-up intervals.",
         "data": {
           "active_interval": "Active refresh interval (seconds)",
           "transition_interval": "Transition & charging interval (seconds)",
