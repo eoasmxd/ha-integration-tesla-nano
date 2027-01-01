@@ -46,9 +46,12 @@
     "step": {
       "init": {
         "title": "Tesla Nano 选项",
-        "description": "调整数据更新频率。",
+        "description": "调整不同车况下的更新间隔与定时唤醒（唤醒间隔设为 0 可关闭自动唤醒）。",
         "data": {
-          "tick_interval": "刷新间隔（秒）"
+          "active_interval": "活跃刷新间隔（秒）",
+          "transition_interval": "过渡与充电刷新间隔（秒）",
+          "idle_interval": "空闲刷新间隔（分钟）",
+          "wake_interval": "定时唤醒间隔（分钟，0 为关闭）"
         }
       }
     }
@@ -75,9 +78,6 @@
     "sensor": {
       "sync_state": {
         "name": "同步 状态"
-      },
-      "poll_countdown": {
-        "name": "同步 更新倒计时"
       },
       "last_update_time": {
         "name": "同步 最后更新时间"

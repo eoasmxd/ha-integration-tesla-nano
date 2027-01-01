@@ -52,8 +52,24 @@ class TeslaNanoVehicleAsleepError(TeslaNanoApiError):
     pass
 
 
+def _parse_retry_after(header_value: str | None) -> float | None:
+    if not header_value:
+        return None
+    try:
+        seconds = float(header_value.strip())
+    except ValueError:
+        return None
+    return seconds if seconds > 0 else None
+
+
 class TeslaNanoConnectionError(TeslaNanoApiError):
     pass
+
+
+class TeslaNanoRateLimitError(TeslaNanoConnectionError):
+    def __init__(self, message: str, retry_after: float | None = None) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after
 
 
 def generate_pkce_params() -> tuple[str, str, str]:
@@ -169,10 +185,15 @@ class TeslaNanoApiClient:
                 timeout=REQUEST_TIMEOUT,
             ) as response:
                 status = response.status
+                retry_after = _parse_retry_after(response.headers.get("Retry-After"))
                 text = await response.text()
         except (aiohttp.ClientError, TimeoutError) as err:
             raise TeslaNanoConnectionError(f"Token request failed: {err}") from err
 
+        if status == 429:
+            raise TeslaNanoRateLimitError(
+                "Token service rate limited (HTTP 429)", retry_after=retry_after
+            )
         if status >= 500:
             raise TeslaNanoConnectionError(f"Token service error (HTTP {status})")
 
@@ -249,6 +270,7 @@ class TeslaNanoApiClient:
                 timeout=REQUEST_TIMEOUT,
             ) as response:
                 status = response.status
+                retry_after = _parse_retry_after(response.headers.get("Retry-After"))
                 text = await response.text()
         except (aiohttp.ClientError, TimeoutError) as err:
             raise TeslaNanoConnectionError(f"Tesla API request failed: {err}") from err
@@ -257,6 +279,10 @@ class TeslaNanoApiClient:
             raise TeslaNanoAuthError("Access token invalid or expired (HTTP 401)")
         if status == 408:
             raise TeslaNanoVehicleAsleepError("Vehicle asleep (HTTP 408)")
+        if status == 429:
+            raise TeslaNanoRateLimitError(
+                "Tesla API rate limited (HTTP 429)", retry_after=retry_after
+            )
         if status >= 500:
             raise TeslaNanoConnectionError(
                 f"Tesla API server error (HTTP {status}: {text[:200].strip()})"

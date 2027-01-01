@@ -30,13 +30,13 @@ Each vehicle provides ready-to-use Home Assistant entities in both English and S
 
 ### Installation
 
-#### Option 1: HACS (Recommended)
+#### Option 1: Marketplace (Recommended)
 
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=eoasmxd&repository=ha-integration-tesla-nano&category=integration)
+[![Open your Home Assistant instance and open a repository inside the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=eoasmxd&repository=ha-integration-tesla-nano&category=integration)
 
-1. Open **HACS -> Integrations -> `⋮` -> Custom repositories**.
+1. Go to **Settings -> Marketplace** and open **`⋮` -> Custom repositories**.
 2. Add `https://github.com/eoasmxd/ha-integration-tesla-nano` as an **Integration**.
-3. Search for **Tesla Nano**, click **Download**, and restart Home Assistant.
+3. Search for **Tesla Nano** and click **Download**.
 
 #### Option 2: Manual
 
@@ -52,7 +52,7 @@ Each vehicle provides ready-to-use Home Assistant entities in both English and S
 
 ### Good to Know
 
-- **Refresh Interval**: Defaults to **6 seconds** when driving or running climate, automatically slowing to **1 minute** when newly parked and **10 minutes** when idle (waking once per hour if asleep). You can adjust the base interval in **Settings -> Devices & services -> Tesla Nano -> Configure**.
+- **Refresh Interval**: Defaults to **6 seconds** when driving or running climate, **60 seconds** when charging or during the 5-minute post-drive transition, **10 minutes** when idle, and waking every **60 minutes** while asleep. All four intervals can be customized in **Settings -> Devices & services -> Tesla Nano -> Configure** (set the wake interval to **0** to disable automatic wake-ups).
 - **Keeping Your Login Active**: Your session renews automatically in the background. If Tesla ever signs you out, updates pause automatically and Home Assistant will prompt you to sign in again. You can also sign in again anytime via **`⋮` -> Reconfigure** without losing any entities or history.
 
 ---

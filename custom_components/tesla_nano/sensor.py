@@ -114,13 +114,6 @@ SENSOR_DESCRIPTIONS: tuple[TeslaNanoSensorEntityDescription, ...] = (
         value_fn=lambda data: data.sync_state,
     ),
     TeslaNanoSensorEntityDescription(
-        key="poll_countdown",
-        translation_key="poll_countdown",
-        icon="mdi:timer-outline",
-        entity_category=EntityCategory.DIAGNOSTIC,
-        value_fn=lambda data: data.countdown,
-    ),
-    TeslaNanoSensorEntityDescription(
         key="last_update_time",
         translation_key="last_update_time",
         device_class=SensorDeviceClass.TIMESTAMP,
