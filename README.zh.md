@@ -30,13 +30,13 @@
 
 ### 安装方法
 
-#### 方式一：通过 HACS 安装（推荐）
+#### 方式一：通过 Marketplace 安装（推荐）
 
-[![在 HACS 中打开此仓库](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=eoasmxd&repository=ha-integration-tesla-nano&category=integration)
+[![在 Marketplace 中打开此仓库](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=eoasmxd&repository=ha-integration-tesla-nano&category=integration)
 
-1. 打开 **HACS -> 集成 -> `⋮` -> 自定义存储库**。
+1. 前往 **设置 -> Marketplace**，点击右上角 **`⋮` -> 自定义存储库**。
 2. 添加 `https://github.com/eoasmxd/ha-integration-tesla-nano`，类别选择 **集成（Integration）**。
-3. 搜索 **Tesla Nano**，点击 **下载**，完成后重启 Home Assistant。
+3. 搜索 **Tesla Nano**，点击 **下载**。
 
 #### 方式二：手动安装
 
@@ -52,7 +52,7 @@
 
 ### 使用说明
 
-- **更新频率**：开车或开空调时默认每 **6 秒**刷新一次；刚停车时放慢为每 **1 分钟**，长时间停放后为每 **10 分钟**（休眠时每 1 小时检查唤醒一次）。可在集成 **配置** 中自行调整基础间隔。
+- **更新频率**：默认开车或开空调时每 **6 秒**刷新，充电或刚停车过渡期（5 分钟）每 **60 秒**刷新，空闲时每 **10 分钟**静默检查，休眠时每 **60 分钟**唤醒一次。这 4 项间隔均可在集成 **配置** 中独立调整（定时唤醒设为 **0** 可关闭）。
 - **登录保持**：登录状态会在后台自动续期。如果账号失效，集成会自动停止请求并提醒你重新登录；平时也可随时通过集成菜单 **`⋮` -> 重新配置** 手动重新登录，不会丢失任何实体或历史记录。
 
 ---

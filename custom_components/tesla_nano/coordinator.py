@@ -20,23 +20,43 @@ from .api import (
     TeslaNanoApiError,
     TeslaNanoAuthError,
     TeslaNanoConnectionError,
+    TeslaNanoRateLimitError,
     TeslaNanoVehicleAsleepError,
 )
 from .const import (
+    ACTIVE_HOLD_SECONDS,
+    BACKOFF_BASE_SECONDS,
+    BACKOFF_MAX_SECONDS,
     CONF_ACCESS_TOKEN,
+    CONF_ACTIVE_INTERVAL,
+    CONF_IDLE_INTERVAL,
     CONF_REFRESH_TOKEN,
-    CONF_TICK_INTERVAL,
     CONF_TOKEN_EXPIRES_AT,
-    COUNTDOWN_ACTIVE_RESET,
-    COUNTDOWN_IDLE_RESET,
-    DEFAULT_TICK_INTERVAL,
+    CONF_TRANSITION_INTERVAL,
+    CONF_WAKE_INTERVAL,
+    DEFAULT_ACTIVE_INTERVAL,
+    DEFAULT_IDLE_INTERVAL,
+    DEFAULT_TRANSITION_INTERVAL,
+    DEFAULT_WAKE_INTERVAL,
     DOMAIN,
+    MAX_ACTIVE_INTERVAL,
+    MAX_IDLE_INTERVAL,
+    MAX_TRANSITION_INTERVAL,
+    MAX_WAKE_INTERVAL,
+    MIN_ACTIVE_INTERVAL,
+    MIN_IDLE_INTERVAL,
+    MIN_TRANSITION_INTERVAL,
+    MIN_WAKE_INTERVAL,
     STORAGE_VERSION,
     SYNC_STATE_ACTIVE,
-    SYNC_STATE_CACHE,
+    SYNC_STATE_IDLE,
+    SYNC_STATE_TRANSITION,
     SYNC_STATE_WAKING,
     TOKEN_KEEPALIVE_THRESHOLD_SECONDS,
     TOKEN_REFRESH_MARGIN_SECONDS,
+    TRANSITION_DURATION_SECONDS,
+    WAKE_POLL_DELAY_SECONDS,
+    WAKE_POLL_MAX_RETRIES,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -47,7 +67,6 @@ _ResponseT = TypeVar("_ResponseT")
 class TeslaNanoData:
     vehicle_data: dict[str, Any]
     sync_state: str
-    countdown: int
     last_update_time: datetime | None
     token_expires_at: datetime | None
     vehicle_online: bool | None
@@ -60,12 +79,12 @@ def _timestamp_to_utc(timestamp: float | int | None) -> datetime | None:
     return datetime.fromtimestamp(float(timestamp), tz=timezone.utc)
 
 
-def _should_poll_for_countdown(countdown: int) -> bool:
-    return (
-        countdown % 100 == 0
-        or (countdown >= 550 and countdown % 10 == 0)
-        or countdown > 600
-    )
+def _clamp_int(value: Any, default: int, minimum: int, maximum: int) -> int:
+    try:
+        parsed = int(value)
+    except (TypeError, ValueError):
+        return default
+    return max(minimum, min(maximum, parsed))
 
 
 class TeslaNanoTokenManager:
@@ -135,6 +154,14 @@ class TeslaNanoTokenManager:
             except TeslaNanoAuthError as err:
                 self._auth_failed = True
                 raise ConfigEntryAuthFailed(str(err)) from err
+            except TeslaNanoRateLimitError:
+                if (
+                    not force_refresh
+                    and self._access_token
+                    and now_ts < self._token_expires_at - 30
+                ):
+                    return self._access_token
+                raise
             except TeslaNanoConnectionError as err:
                 if (
                     not force_refresh
@@ -208,9 +235,11 @@ class TeslaNanoCoordinator(DataUpdateCoordinator[TeslaNanoData]):
         self.vehicle_vin = str(vehicle_vin)
         self.vehicle_name = str(vehicle_name or f"Tesla {self.vehicle_id}")
 
-        tick_interval = int(
-            config_entry.options.get(CONF_TICK_INTERVAL, DEFAULT_TICK_INTERVAL)
-        )
+        self._active_interval: int = DEFAULT_ACTIVE_INTERVAL
+        self._transition_interval: int = DEFAULT_TRANSITION_INTERVAL
+        self._idle_interval: int = DEFAULT_IDLE_INTERVAL * 60
+        self._wake_interval: int = DEFAULT_WAKE_INTERVAL * 60
+        self._read_options(config_entry.options)
 
         self._store: Store[dict[str, Any]] = Store(
             hass, STORAGE_VERSION, f"{DOMAIN}.{config_entry.entry_id}.{self.vehicle_id}"
@@ -218,19 +247,96 @@ class TeslaNanoCoordinator(DataUpdateCoordinator[TeslaNanoData]):
         self._cached_vehicle_data: dict[str, Any] = {}
         self._last_update_time: datetime | None = None
         self._vehicle_online: bool | None = None
-        self._sync_state: str = SYNC_STATE_CACHE
-        self._countdown: int = COUNTDOWN_IDLE_RESET + 1
+        self._sync_state: str = SYNC_STATE_IDLE
+        self._active_hold_until: float = 0.0
+        self._transition_until: float = 0.0
+        self._last_wake_anchor: float = time.monotonic()
+        self._wake_retries: int = 0
+        self._consecutive_errors: int = 0
 
         super().__init__(
             hass,
             _LOGGER,
             name=f"{DOMAIN}_{self.vehicle_id}",
-            update_interval=timedelta(seconds=tick_interval),
+            update_interval=timedelta(seconds=self._transition_interval),
         )
 
+    def _read_options(self, options: Mapping[str, Any]) -> None:
+        self._active_interval = _clamp_int(
+            options.get(CONF_ACTIVE_INTERVAL),
+            DEFAULT_ACTIVE_INTERVAL,
+            MIN_ACTIVE_INTERVAL,
+            MAX_ACTIVE_INTERVAL,
+        )
+        self._transition_interval = _clamp_int(
+            options.get(CONF_TRANSITION_INTERVAL),
+            DEFAULT_TRANSITION_INTERVAL,
+            MIN_TRANSITION_INTERVAL,
+            MAX_TRANSITION_INTERVAL,
+        )
+        self._idle_interval = (
+            _clamp_int(
+                options.get(CONF_IDLE_INTERVAL),
+                DEFAULT_IDLE_INTERVAL,
+                MIN_IDLE_INTERVAL,
+                MAX_IDLE_INTERVAL,
+            )
+            * 60
+        )
+        self._wake_interval = (
+            _clamp_int(
+                options.get(CONF_WAKE_INTERVAL),
+                DEFAULT_WAKE_INTERVAL,
+                MIN_WAKE_INTERVAL,
+                MAX_WAKE_INTERVAL,
+            )
+            * 60
+        )
+
+    def _compute_idle_interval(self, now: float) -> float:
+        if self._wake_interval > 0:
+            remaining = self._wake_interval - (now - self._last_wake_anchor)
+            return min(float(self._idle_interval), max(1.0, remaining))
+        return float(self._idle_interval)
+
+    def _apply_phase_interval(self, now: float) -> None:
+        if self._sync_state == SYNC_STATE_ACTIVE:
+            interval = float(self._active_interval)
+        elif self._sync_state == SYNC_STATE_TRANSITION:
+            interval = float(self._transition_interval)
+        elif self._sync_state == SYNC_STATE_WAKING:
+            interval = float(WAKE_POLL_DELAY_SECONDS)
+        else:
+            interval = self._compute_idle_interval(now)
+        self.update_interval = timedelta(seconds=interval)
+
+    def _apply_error_backoff(self, err: Exception) -> None:
+        self._consecutive_errors += 1
+        backoff = float(
+            min(
+                BACKOFF_BASE_SECONDS * (2 ** (self._consecutive_errors - 1)),
+                BACKOFF_MAX_SECONDS,
+            )
+        )
+        if isinstance(err, TeslaNanoRateLimitError) and err.retry_after is not None:
+            backoff = max(backoff, min(err.retry_after, float(BACKOFF_MAX_SECONDS)))
+        self.update_interval = timedelta(seconds=backoff)
+
     def apply_options(self, options: Mapping[str, Any]) -> None:
-        tick_interval = int(options.get(CONF_TICK_INTERVAL, DEFAULT_TICK_INTERVAL))
-        self.update_interval = timedelta(seconds=tick_interval)
+        self._read_options(options)
+        if self._consecutive_errors == 0:
+            self._apply_phase_interval(time.monotonic())
+        if self.data is not None:
+            self.async_set_updated_data(self._build_data())
+
+    def enter_slow_poll(self) -> None:
+        self._active_hold_until = 0.0
+        self._transition_until = 0.0
+        self._wake_retries = 0
+        self._consecutive_errors = 0
+        self._sync_state = SYNC_STATE_IDLE
+        self._apply_phase_interval(time.monotonic())
+        self.async_set_updated_data(self._build_data())
 
     def notify_token_updated(self) -> None:
         if self.data is not None:
@@ -265,48 +371,67 @@ class TeslaNanoCoordinator(DataUpdateCoordinator[TeslaNanoData]):
         return TeslaNanoData(
             vehicle_data=self._cached_vehicle_data,
             sync_state=self._sync_state,
-            countdown=self._countdown,
             last_update_time=self._last_update_time,
             token_expires_at=self.token_manager.token_expires_at_utc,
             vehicle_online=self._vehicle_online,
-            active_window=(
-                self._countdown % 100 == 0 or self._countdown >= 590
-            ),
+            active_window=(self._sync_state == SYNC_STATE_ACTIVE),
         )
 
-    def _normalize_and_apply_vehicle_data(self, response: dict[str, Any]) -> None:
-        next_countdown = COUNTDOWN_IDLE_RESET
+    def _normalize_and_apply_vehicle_data(
+        self, response: dict[str, Any], *, from_manual: bool = False
+    ) -> None:
+        now = time.monotonic()
+        was_online = self._vehicle_online
+        was_waking = self._sync_state == SYNC_STATE_WAKING
+        self._consecutive_errors = 0
+        self._wake_retries = 0
+        self._last_wake_anchor = now
 
         drive_state = response.get("drive_state")
+        is_driving = False
         if isinstance(drive_state, dict):
-            shift_state = drive_state.get("shift_state")
-            if shift_state in ("D", "R"):
-                next_countdown = COUNTDOWN_ACTIVE_RESET
+            if drive_state.get("shift_state") in ("D", "R"):
+                is_driving = True
             else:
                 drive_state["shift_state"] = "P"
                 drive_state["speed"] = 0
 
         climate_state = response.get("climate_state")
-        if isinstance(climate_state, dict) and climate_state.get("is_climate_on"):
-            next_countdown = COUNTDOWN_ACTIVE_RESET
+        is_climate_on = isinstance(climate_state, dict) and bool(
+            climate_state.get("is_climate_on")
+        )
 
-        self._countdown = next_countdown
+        charge_state = response.get("charge_state")
+        is_charging = isinstance(charge_state, dict) and charge_state.get(
+            "charging_state"
+        ) in ("Charging", "Starting")
+
+        if is_driving or is_climate_on:
+            self._active_hold_until = now + ACTIVE_HOLD_SECONDS
+            self._transition_until = self._active_hold_until + TRANSITION_DURATION_SECONDS
+            self._sync_state = SYNC_STATE_ACTIVE
+        elif now < self._active_hold_until:
+            self._sync_state = SYNC_STATE_ACTIVE
+        elif is_charging or from_manual or was_waking or was_online is not True:
+            self._active_hold_until = 0.0
+            self._transition_until = now + TRANSITION_DURATION_SECONDS
+            self._sync_state = SYNC_STATE_TRANSITION
+        elif now < self._transition_until:
+            self._sync_state = SYNC_STATE_TRANSITION
+        else:
+            self._active_hold_until = 0.0
+            self._transition_until = 0.0
+            self._sync_state = SYNC_STATE_IDLE
+
         self._cached_vehicle_data = response
         self._last_update_time = dt_util.utcnow()
         self._vehicle_online = response.get("state") == "online"
-        self._sync_state = SYNC_STATE_ACTIVE
+        self._apply_phase_interval(now)
 
     async def _async_update_data(self) -> TeslaNanoData:
         if self.token_manager.auth_failed:
-            self._sync_state = SYNC_STATE_CACHE
-            return self._build_data()
-
-        self._countdown -= 1
-        if self._countdown < 0:
-            self._countdown = COUNTDOWN_IDLE_RESET
-
-        if not _should_poll_for_countdown(self._countdown):
-            self._sync_state = SYNC_STATE_CACHE
+            self._sync_state = SYNC_STATE_IDLE
+            self.update_interval = timedelta(seconds=self._idle_interval)
             return self._build_data()
 
         try:
@@ -318,8 +443,19 @@ class TeslaNanoCoordinator(DataUpdateCoordinator[TeslaNanoData]):
         except ConfigEntryAuthFailed:
             raise
         except TeslaNanoVehicleAsleepError:
+            now = time.monotonic()
+            self._consecutive_errors = 0
             self._vehicle_online = False
-            if self._countdown == 0:
+            self._active_hold_until = 0.0
+            self._transition_until = 0.0
+            if self._sync_state == SYNC_STATE_WAKING and self._wake_retries > 0:
+                self._wake_retries -= 1
+                self._apply_phase_interval(now)
+            elif (
+                self._wake_interval > 0
+                and now - self._last_wake_anchor >= self._wake_interval
+            ):
+                self._last_wake_anchor = now
                 try:
                     await self.token_manager.async_call_with_auth_retry(
                         lambda token: self.api_client.async_wake_up(
@@ -327,16 +463,27 @@ class TeslaNanoCoordinator(DataUpdateCoordinator[TeslaNanoData]):
                         )
                     )
                     self._sync_state = SYNC_STATE_WAKING
+                    self._wake_retries = WAKE_POLL_MAX_RETRIES
+                    self._apply_phase_interval(now)
                 except ConfigEntryAuthFailed:
                     raise
-                except TeslaNanoApiError:
-                    self._sync_state = SYNC_STATE_CACHE
+                except TeslaNanoApiError as err:
+                    self._sync_state = SYNC_STATE_IDLE
+                    self._apply_error_backoff(err)
+                    if self._consecutive_errors == 1:
+                        _LOGGER.warning(
+                            "Failed to wake vehicle %s: %s", self.vehicle_id, err
+                        )
             else:
-                self._sync_state = SYNC_STATE_CACHE
+                self._sync_state = SYNC_STATE_IDLE
+                self._apply_phase_interval(now)
             return self._build_data()
         except (UpdateFailed, TeslaNanoApiError) as err:
-            _LOGGER.warning("Failed to fetch vehicle data for %s: %s", self.vehicle_id, err)
-            self._sync_state = SYNC_STATE_CACHE
+            self._apply_error_backoff(err)
+            if self._consecutive_errors == 1:
+                _LOGGER.warning(
+                    "Failed to fetch vehicle data for %s: %s", self.vehicle_id, err
+                )
             return self._build_data()
 
         self._normalize_and_apply_vehicle_data(response)
@@ -358,28 +505,35 @@ class TeslaNanoCoordinator(DataUpdateCoordinator[TeslaNanoData]):
             self.config_entry.async_start_reauth(self.hass)
             return
         except TeslaNanoVehicleAsleepError:
+            now = time.monotonic()
+            self._consecutive_errors = 0
             self._vehicle_online = False
-            self._countdown = COUNTDOWN_IDLE_RESET + 1
+            self._active_hold_until = 0.0
+            self._transition_until = 0.0
+            self._last_wake_anchor = now
             try:
                 await self.token_manager.async_call_with_auth_retry(
                     lambda token: self.api_client.async_wake_up(token, self.vehicle_id)
                 )
                 self._sync_state = SYNC_STATE_WAKING
+                self._wake_retries = WAKE_POLL_MAX_RETRIES
+                self._apply_phase_interval(now)
             except ConfigEntryAuthFailed:
                 self.config_entry.async_start_reauth(self.hass)
                 return
             except TeslaNanoApiError as err:
+                self._sync_state = SYNC_STATE_IDLE
+                self._apply_error_backoff(err)
                 _LOGGER.warning("Failed to wake vehicle %s: %s", self.vehicle_id, err)
-                self._sync_state = SYNC_STATE_CACHE
             self.async_set_updated_data(self._build_data())
             return
         except (UpdateFailed, TeslaNanoApiError) as err:
+            self._apply_error_backoff(err)
             _LOGGER.warning("Failed to refresh vehicle %s: %s", self.vehicle_id, err)
-            self._sync_state = SYNC_STATE_CACHE
             self.async_set_updated_data(self._build_data())
             return
 
-        self._normalize_and_apply_vehicle_data(response)
+        self._normalize_and_apply_vehicle_data(response, from_manual=True)
         await self.async_save_cache()
         self.async_set_updated_data(self._build_data())
 

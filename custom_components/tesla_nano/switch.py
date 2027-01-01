@@ -51,6 +51,6 @@ class TeslaNanoWakeSwitch(TeslaNanoEntity, SwitchEntity):
         self.async_write_ha_state()
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        await self.coordinator.async_manual_wake_and_refresh()
+        self.coordinator.enter_slow_poll()
         self.async_write_ha_state()
 

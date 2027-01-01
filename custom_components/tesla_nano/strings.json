@@ -46,9 +46,12 @@
     "step": {
       "init": {
         "title": "Tesla Nano Options",
-        "description": "Adjust data refresh frequency.",
+        "description": "Adjust refresh intervals and scheduled wake-up (set wake interval to 0 to disable).",
         "data": {
-          "tick_interval": "Refresh interval (seconds)"
+          "active_interval": "Active refresh interval (seconds)",
+          "transition_interval": "Transition & charging interval (seconds)",
+          "idle_interval": "Idle refresh interval (minutes)",
+          "wake_interval": "Scheduled wake interval (minutes, 0 = off)"
         }
       }
     }
@@ -75,9 +78,6 @@
     "sensor": {
       "sync_state": {
         "name": "Sync state"
-      },
-      "poll_countdown": {
-        "name": "Sync countdown"
       },
       "last_update_time": {
         "name": "Sync last update"

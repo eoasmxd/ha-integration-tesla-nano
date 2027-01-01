@@ -29,16 +29,28 @@ from .api import (
 from .const import (
     CONF_ACCESS_TOKEN,
     CONF_ACCOUNT_ID,
+    CONF_ACTIVE_INTERVAL,
+    CONF_IDLE_INTERVAL,
     CONF_REFRESH_TOKEN,
     CONF_REGION,
-    CONF_TICK_INTERVAL,
     CONF_TOKEN_EXPIRES_AT,
+    CONF_TRANSITION_INTERVAL,
     CONF_VEHICLES,
+    CONF_WAKE_INTERVAL,
+    DEFAULT_ACTIVE_INTERVAL,
+    DEFAULT_IDLE_INTERVAL,
     DEFAULT_REGION,
-    DEFAULT_TICK_INTERVAL,
+    DEFAULT_TRANSITION_INTERVAL,
+    DEFAULT_WAKE_INTERVAL,
     DOMAIN,
-    MAX_TICK_INTERVAL,
-    MIN_TICK_INTERVAL,
+    MAX_ACTIVE_INTERVAL,
+    MAX_IDLE_INTERVAL,
+    MAX_TRANSITION_INTERVAL,
+    MAX_WAKE_INTERVAL,
+    MIN_ACTIVE_INTERVAL,
+    MIN_IDLE_INTERVAL,
+    MIN_TRANSITION_INTERVAL,
+    MIN_WAKE_INTERVAL,
     REGION_CN,
     REGION_GLOBAL,
 )
@@ -296,7 +308,10 @@ class TeslaNanoConfigFlow(ConfigFlow, domain=DOMAIN):
                         CONF_TOKEN_EXPIRES_AT: self._token_bundle["expires_at"],
                     },
                     options={
-                        CONF_TICK_INTERVAL: DEFAULT_TICK_INTERVAL,
+                        CONF_ACTIVE_INTERVAL: DEFAULT_ACTIVE_INTERVAL,
+                        CONF_TRANSITION_INTERVAL: DEFAULT_TRANSITION_INTERVAL,
+                        CONF_IDLE_INTERVAL: DEFAULT_IDLE_INTERVAL,
+                        CONF_WAKE_INTERVAL: DEFAULT_WAKE_INTERVAL,
                     },
                 )
 
@@ -328,21 +343,57 @@ class TeslaNanoOptionsFlow(OptionsFlow):
             return self.async_create_entry(
                 title="",
                 data={
-                    CONF_TICK_INTERVAL: int(user_input[CONF_TICK_INTERVAL]),
+                    CONF_ACTIVE_INTERVAL: int(user_input[CONF_ACTIVE_INTERVAL]),
+                    CONF_TRANSITION_INTERVAL: int(user_input[CONF_TRANSITION_INTERVAL]),
+                    CONF_IDLE_INTERVAL: int(user_input[CONF_IDLE_INTERVAL]),
+                    CONF_WAKE_INTERVAL: int(user_input[CONF_WAKE_INTERVAL]),
                 },
             )
 
-        current_tick = int(
-            self._config_entry.options.get(CONF_TICK_INTERVAL, DEFAULT_TICK_INTERVAL)
-        )
-
+        options = self._config_entry.options
         return self.async_show_form(
             step_id="init",
             data_schema=vol.Schema(
                 {
-                    vol.Required(CONF_TICK_INTERVAL, default=current_tick): vol.All(
+                    vol.Required(
+                        CONF_ACTIVE_INTERVAL,
+                        default=int(
+                            options.get(CONF_ACTIVE_INTERVAL, DEFAULT_ACTIVE_INTERVAL)
+                        ),
+                    ): vol.All(
                         vol.Coerce(int),
-                        vol.Range(min=MIN_TICK_INTERVAL, max=MAX_TICK_INTERVAL),
+                        vol.Range(min=MIN_ACTIVE_INTERVAL, max=MAX_ACTIVE_INTERVAL),
+                    ),
+                    vol.Required(
+                        CONF_TRANSITION_INTERVAL,
+                        default=int(
+                            options.get(
+                                CONF_TRANSITION_INTERVAL, DEFAULT_TRANSITION_INTERVAL
+                            )
+                        ),
+                    ): vol.All(
+                        vol.Coerce(int),
+                        vol.Range(
+                            min=MIN_TRANSITION_INTERVAL, max=MAX_TRANSITION_INTERVAL
+                        ),
+                    ),
+                    vol.Required(
+                        CONF_IDLE_INTERVAL,
+                        default=int(
+                            options.get(CONF_IDLE_INTERVAL, DEFAULT_IDLE_INTERVAL)
+                        ),
+                    ): vol.All(
+                        vol.Coerce(int),
+                        vol.Range(min=MIN_IDLE_INTERVAL, max=MAX_IDLE_INTERVAL),
+                    ),
+                    vol.Required(
+                        CONF_WAKE_INTERVAL,
+                        default=int(
+                            options.get(CONF_WAKE_INTERVAL, DEFAULT_WAKE_INTERVAL)
+                        ),
+                    ): vol.All(
+                        vol.Coerce(int),
+                        vol.Range(min=MIN_WAKE_INTERVAL, max=MAX_WAKE_INTERVAL),
                     ),
                 }
             ),
