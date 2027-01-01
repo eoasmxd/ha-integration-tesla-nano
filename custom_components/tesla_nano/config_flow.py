@@ -11,6 +11,9 @@ from homeassistant.core import callback
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
@@ -360,9 +363,13 @@ class TeslaNanoOptionsFlow(OptionsFlow):
                         default=int(
                             options.get(CONF_ACTIVE_INTERVAL, DEFAULT_ACTIVE_INTERVAL)
                         ),
-                    ): vol.All(
-                        vol.Coerce(int),
-                        vol.Range(min=MIN_ACTIVE_INTERVAL, max=MAX_ACTIVE_INTERVAL),
+                    ): NumberSelector(
+                        NumberSelectorConfig(
+                            min=MIN_ACTIVE_INTERVAL,
+                            max=MAX_ACTIVE_INTERVAL,
+                            step=1,
+                            mode=NumberSelectorMode.BOX,
+                        )
                     ),
                     vol.Required(
                         CONF_TRANSITION_INTERVAL,
@@ -371,29 +378,39 @@ class TeslaNanoOptionsFlow(OptionsFlow):
                                 CONF_TRANSITION_INTERVAL, DEFAULT_TRANSITION_INTERVAL
                             )
                         ),
-                    ): vol.All(
-                        vol.Coerce(int),
-                        vol.Range(
-                            min=MIN_TRANSITION_INTERVAL, max=MAX_TRANSITION_INTERVAL
-                        ),
+                    ): NumberSelector(
+                        NumberSelectorConfig(
+                            min=MIN_TRANSITION_INTERVAL,
+                            max=MAX_TRANSITION_INTERVAL,
+                            step=1,
+                            mode=NumberSelectorMode.BOX,
+                        )
                     ),
                     vol.Required(
                         CONF_IDLE_INTERVAL,
                         default=int(
                             options.get(CONF_IDLE_INTERVAL, DEFAULT_IDLE_INTERVAL)
                         ),
-                    ): vol.All(
-                        vol.Coerce(int),
-                        vol.Range(min=MIN_IDLE_INTERVAL, max=MAX_IDLE_INTERVAL),
+                    ): NumberSelector(
+                        NumberSelectorConfig(
+                            min=MIN_IDLE_INTERVAL,
+                            max=MAX_IDLE_INTERVAL,
+                            step=1,
+                            mode=NumberSelectorMode.BOX,
+                        )
                     ),
                     vol.Required(
                         CONF_WAKE_INTERVAL,
                         default=int(
                             options.get(CONF_WAKE_INTERVAL, DEFAULT_WAKE_INTERVAL)
                         ),
-                    ): vol.All(
-                        vol.Coerce(int),
-                        vol.Range(min=MIN_WAKE_INTERVAL, max=MAX_WAKE_INTERVAL),
+                    ): NumberSelector(
+                        NumberSelectorConfig(
+                            min=MIN_WAKE_INTERVAL,
+                            max=MAX_WAKE_INTERVAL,
+                            step=1,
+                            mode=NumberSelectorMode.BOX,
+                        )
                     ),
                 }
             ),
